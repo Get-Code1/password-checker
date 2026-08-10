@@ -92,8 +92,18 @@ Versioned keys, bump the `vN` suffix on breaking shape changes:
 
 - `pwgen:settings:v1` — last-used mode + both option sets.
 - `pwgen:historyEnabled:v1` — boolean, default `false` (opt-in).
-- `pwgen:history:v1` — array of `{ value, createdAt, entropyBits }`, capped
-  at 10 entries (FIFO), only written while history is enabled.
+- `pwgen:history:v1` — array of `{ id, value, createdAt, entropyBits }`,
+  capped at 10 entries (FIFO), only written while history is enabled.
+  `id` is `crypto.randomUUID()` (used for React keys, not as security
+  randomness).
+
+All three are read via the generic `hooks/useLocalStorage.ts`, which
+follows the same `mounted`-style pattern as password generation: state
+starts at the default (matching the prerendered HTML) and only picks up
+the real stored value in a `useEffect` after mount, then a second effect
+persists changes back once that initial load has happened (guarded by an
+internal `hydrated` flag, so it never fires before the load completes and
+clobbers real stored data with the default).
 
 ## Wordlist provenance
 
@@ -126,5 +136,5 @@ committed).
 - [x] Phase 2 — Generation engine
 - [x] Phase 3 — Passphrase mode
 - [x] Phase 4 — Strength meter
-- [ ] Phase 5 — Preferences & history
+- [x] Phase 5 — Preferences & history
 - [ ] Phase 6 — Polish

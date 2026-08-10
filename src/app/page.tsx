@@ -1,5 +1,6 @@
 "use client";
 
+import HistoryPanel from "@/components/HistoryPanel";
 import ModeToggle from "@/components/ModeToggle";
 import PassphraseOptions from "@/components/PassphraseOptions";
 import PasswordDisplay from "@/components/PasswordDisplay";
@@ -19,6 +20,10 @@ export default function Home() {
     error,
     strength,
     regenerate,
+    historyEnabled,
+    setHistoryEnabled,
+    history,
+    clearHistory,
   } = usePasswordGenerator();
 
   return (
@@ -64,9 +69,12 @@ export default function Home() {
           aria-label="History"
           className="rounded-2xl border border-border bg-panel p-4 sm:p-6 shadow-sm"
         >
-          <p className="text-sm text-foreground/70">
-            Opt-in generation history will appear here.
-          </p>
+          <HistoryPanel
+            enabled={historyEnabled}
+            onToggle={setHistoryEnabled}
+            history={history}
+            onClear={clearHistory}
+          />
         </section>
       </main>
     </div>

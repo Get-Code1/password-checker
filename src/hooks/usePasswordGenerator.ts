@@ -1,22 +1,50 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { generatePassword, PasswordGenerationError } from "@/lib/generatePassword";
 import { generatePassphrase } from "@/lib/generatePassphrase";
-import { computeStrength, passphraseEntropyBits, passwordEntropyBits } from "@/lib/strength";
 import {
-  DEFAULT_PASSPHRASE_OPTIONS,
-  DEFAULT_PASSWORD_OPTIONS,
-  type GeneratorMode,
-  type PassphraseOptions,
-  type PasswordOptions,
-} from "@/types";
+  DEFAULT_SETTINGS,
+  HISTORY_ENABLED_KEY,
+  HISTORY_KEY,
+  HISTORY_LIMIT,
+  SETTINGS_KEY,
+  parseHistory,
+  parseHistoryEnabled,
+  parseStoredSettings,
+  type HistoryEntry,
+  type StoredSettings,
+} from "@/lib/storage";
+import { computeStrength, passphraseEntropyBits, passwordEntropyBits } from "@/lib/strength";
+import type { GeneratorMode, PassphraseOptions, PasswordOptions } from "@/types";
 
 export function usePasswordGenerator() {
-  const [mode, setMode] = useState<GeneratorMode>("password");
-  const [passwordOptions, setPasswordOptions] = useState<PasswordOptions>(DEFAULT_PASSWORD_OPTIONS);
-  const [passphraseOptions, setPassphraseOptions] = useState<PassphraseOptions>(
-    DEFAULT_PASSPHRASE_OPTIONS
+  const [settings, setSettings] = useLocalStorage<StoredSettings>(
+    SETTINGS_KEY,
+    DEFAULT_SETTINGS,
+    parseStoredSettings
+  );
+  const [historyEnabled, setHistoryEnabled] = useLocalStorage<boolean>(
+    HISTORY_ENABLED_KEY,
+    false,
+    parseHistoryEnabled
+  );
+  const [history, setHistory] = useLocalStorage<HistoryEntry[]>(HISTORY_KEY, [], parseHistory);
+
+  const { mode, passwordOptions, passphraseOptions } = settings;
+
+  const setMode = useCallback(
+    (nextMode: GeneratorMode) => setSettings((prev) => ({ ...prev, mode: nextMode })),
+    [setSettings]
+  );
+  const setPasswordOptions = useCallback(
+    (next: PasswordOptions) => setSettings((prev) => ({ ...prev, passwordOptions: next })),
+    [setSettings]
+  );
+  const setPassphraseOptions = useCallback(
+    (next: PassphraseOptions) => setSettings((prev) => ({ ...prev, passphraseOptions: next })),
+    [setSettings]
   );
 
   // `output: 'export'` prerenders this client component to static HTML at
@@ -56,12 +84,13 @@ export function usePasswordGenerator() {
   }, [mode, passwordOptions, passphraseOptions, mounted]);
 
   const regenerate = useCallback(() => {
-    if (mode === "passphrase") {
-      setPassphraseOptions((prev) => ({ ...prev }));
-    } else {
-      setPasswordOptions((prev) => ({ ...prev }));
-    }
-  }, [mode]);
+    setSettings((prev) => ({
+      ...prev,
+      ...(prev.mode === "passphrase"
+        ? { passphraseOptions: { ...prev.passphraseOptions } }
+        : { passwordOptions: { ...prev.passwordOptions } }),
+    }));
+  }, [setSettings]);
 
   // Entropy is a pure function of the settings (not the random draw
   // itself), so it's safe to compute during prerender too — no hydration
@@ -74,6 +103,22 @@ export function usePasswordGenerator() {
     return computeStrength(bits);
   }, [mode, passwordOptions, passphraseOptions]);
 
+  // Opt-in: record each newly generated value into history. This is a
+  // side effect (persisting to localStorage via setHistory), not a
+  // derivable render value, so it belongs in an effect.
+  useEffect(() => {
+    if (!mounted || !historyEnabled || !value) return;
+    const entry: HistoryEntry = {
+      id: crypto.randomUUID(),
+      value,
+      createdAt: Date.now(),
+      entropyBits: strength.bits,
+    };
+    setHistory((prev) => [entry, ...prev].slice(0, HISTORY_LIMIT));
+  }, [mounted, historyEnabled, value, strength.bits, setHistory]);
+
+  const clearHistory = useCallback(() => setHistory([]), [setHistory]);
+
   return {
     mode,
     setMode,
@@ -85,5 +130,9 @@ export function usePasswordGenerator() {
     error,
     strength,
     regenerate,
+    historyEnabled,
+    setHistoryEnabled,
+    history,
+    clearHistory,
   };
 }
