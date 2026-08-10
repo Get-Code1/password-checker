@@ -1,0 +1,48 @@
+import PasswordDisplay from "@/components/PasswordDisplay";
+
+export default function Home() {
+  return (
+    <div className="flex flex-1 flex-col items-center px-4 py-8 sm:py-12">
+      <main className="flex w-full max-w-2xl flex-col gap-6">
+        <header className="text-center sm:text-left">
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">
+            Password Generator
+          </h1>
+          <p className="mt-1 text-sm text-foreground/70">
+            Runs entirely in your browser. Nothing you generate here is ever
+            sent anywhere.
+          </p>
+        </header>
+
+        <PasswordDisplay />
+
+        <section
+          aria-label="Strength meter"
+          className="rounded-2xl border border-border bg-panel p-4 sm:p-6 shadow-sm"
+        >
+          <p className="text-sm text-foreground/70">
+            Strength meter will appear here.
+          </p>
+        </section>
+
+        <section
+          aria-label="Generator options"
+          className="rounded-2xl border border-border bg-panel p-4 sm:p-6 shadow-sm"
+        >
+          <p className="text-sm text-foreground/70">
+            Generator options will appear here.
+          </p>
+        </section>
+
+        <section
+          aria-label="History"
+          className="rounded-2xl border border-border bg-panel p-4 sm:p-6 shadow-sm"
+        >
+          <p className="text-sm text-foreground/70">
+            Opt-in generation history will appear here.
+          </p>
+        </section>
+      </main>
+    </div>
+  );
+}
