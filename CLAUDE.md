@@ -68,6 +68,24 @@ src/
 - The meter always recomputes from the current settings/output on every
   regenerate — never shows a cached/example number.
 
+## Gotchas found along the way
+
+- **Random values and prerendering don't mix.** `output: 'export'` still
+  prerenders Client Components to static HTML at build time. Any state
+  seeded from `generatePassword`/`generatePassphrase` (or anything else
+  backed by `crypto.getRandomValues`) will differ between that prerendered
+  HTML and the client's first render, causing a React hydration mismatch
+  (error #418). Fix pattern used in `usePasswordGenerator`: gate the first
+  real generation behind a `mounted` flag set in a `useEffect`, so the
+  prerendered HTML and the first client render both show the same
+  placeholder/empty state, and the real value only appears after mount.
+- `react-hooks/set-state-in-effect` (a stricter ESLint rule bundled with
+  this Next.js version) flags `setState` inside `useEffect` even for the
+  legitimate `mounted`-flag pattern above — that one call is exempted with
+  a scoped `eslint-disable-next-line` and a comment explaining why. Derived
+  values (like the generated password itself) should use `useMemo`, not an
+  effect + `setState`, to satisfy this rule and avoid an extra render.
+
 ## localStorage schema
 
 Versioned keys, bump the `vN` suffix on breaking shape changes:
@@ -101,7 +119,7 @@ committed).
 ## Phase status
 
 - [x] Phase 1 — Scaffold & shell
-- [ ] Phase 2 — Generation engine
+- [x] Phase 2 — Generation engine
 - [ ] Phase 3 — Passphrase mode
 - [ ] Phase 4 — Strength meter
 - [ ] Phase 5 — Preferences & history

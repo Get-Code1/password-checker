@@ -1,6 +1,12 @@
+"use client";
+
 import PasswordDisplay from "@/components/PasswordDisplay";
+import PasswordOptions from "@/components/PasswordOptions";
+import { usePasswordGenerator } from "@/hooks/usePasswordGenerator";
 
 export default function Home() {
+  const { options, setOptions, value, error, regenerate } = usePasswordGenerator();
+
   return (
     <div className="flex flex-1 flex-col items-center px-4 py-8 sm:py-12">
       <main className="flex w-full max-w-2xl flex-col gap-6">
@@ -14,7 +20,7 @@ export default function Home() {
           </p>
         </header>
 
-        <PasswordDisplay />
+        <PasswordDisplay value={value} error={error} onRegenerate={regenerate} />
 
         <section
           aria-label="Strength meter"
@@ -29,9 +35,7 @@ export default function Home() {
           aria-label="Generator options"
           className="rounded-2xl border border-border bg-panel p-4 sm:p-6 shadow-sm"
         >
-          <p className="text-sm text-foreground/70">
-            Generator options will appear here.
-          </p>
+          <PasswordOptions options={options} onChange={setOptions} />
         </section>
 
         <section
