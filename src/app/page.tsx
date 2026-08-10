@@ -1,11 +1,23 @@
 "use client";
 
+import ModeToggle from "@/components/ModeToggle";
+import PassphraseOptions from "@/components/PassphraseOptions";
 import PasswordDisplay from "@/components/PasswordDisplay";
 import PasswordOptions from "@/components/PasswordOptions";
 import { usePasswordGenerator } from "@/hooks/usePasswordGenerator";
 
 export default function Home() {
-  const { options, setOptions, value, error, regenerate } = usePasswordGenerator();
+  const {
+    mode,
+    setMode,
+    passwordOptions,
+    setPasswordOptions,
+    passphraseOptions,
+    setPassphraseOptions,
+    value,
+    error,
+    regenerate,
+  } = usePasswordGenerator();
 
   return (
     <div className="flex flex-1 flex-col items-center px-4 py-8 sm:py-12">
@@ -33,9 +45,14 @@ export default function Home() {
 
         <section
           aria-label="Generator options"
-          className="rounded-2xl border border-border bg-panel p-4 sm:p-6 shadow-sm"
+          className="flex flex-col gap-5 rounded-2xl border border-border bg-panel p-4 sm:p-6 shadow-sm"
         >
-          <PasswordOptions options={options} onChange={setOptions} />
+          <ModeToggle mode={mode} onChange={setMode} />
+          {mode === "password" ? (
+            <PasswordOptions options={passwordOptions} onChange={setPasswordOptions} />
+          ) : (
+            <PassphraseOptions options={passphraseOptions} onChange={setPassphraseOptions} />
+          )}
         </section>
 
         <section

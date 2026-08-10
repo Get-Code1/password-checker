@@ -97,10 +97,14 @@ Versioned keys, bump the `vN` suffix on breaking shape changes:
 
 ## Wordlist provenance
 
-`src/lib/wordlist.ts` bundles the EFF long wordlist (7,776 words), sourced
-from the Electronic Frontier Foundation, licensed CC BY 3.0. Attribution is
-kept as a comment at the top of the file. Fetched once at development time;
-never fetched at runtime.
+`src/lib/wordlist.ts` bundles the EFF long wordlist minus 4 hyphenated
+compound words (7,772 words), content from the Electronic Frontier
+Foundation, licensed CC BY 3.0. Attribution is kept as a comment at the top
+of the file. Direct fetches to eff.org were blocked by this session's
+network egress policy, so the list was sourced via the `diceware-wordlist-en-eff`
+npm package (ISC-licensed wrapper around the same EFF word data) and the
+word array vendored in — it's a dev-time source, not a runtime dependency
+(not in `package.json`). Never fetched at runtime.
 
 ## Git workflow for this project
 
@@ -120,7 +124,7 @@ committed).
 
 - [x] Phase 1 — Scaffold & shell
 - [x] Phase 2 — Generation engine
-- [ ] Phase 3 — Passphrase mode
+- [x] Phase 3 — Passphrase mode
 - [ ] Phase 4 — Strength meter
 - [ ] Phase 5 — Preferences & history
 - [ ] Phase 6 — Polish

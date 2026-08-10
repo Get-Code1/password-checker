@@ -21,3 +21,19 @@ export const DEFAULT_PASSWORD_OPTIONS: PasswordOptions = {
   requireEachSelected: true,
   noRepeatCharacters: false,
 };
+
+export type Capitalization = "none" | "capitalize" | "upper";
+
+export interface PassphraseOptions {
+  wordCount: number;
+  separator: string;
+  capitalization: Capitalization;
+  trailingNumber: boolean;
+}
+
+export const DEFAULT_PASSPHRASE_OPTIONS: PassphraseOptions = {
+  wordCount: 5,
+  separator: "-",
+  capitalization: "capitalize",
+  trailingNumber: false,
+};
