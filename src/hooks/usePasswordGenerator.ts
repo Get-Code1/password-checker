@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { generatePassword, PasswordGenerationError } from "@/lib/generatePassword";
 import { generatePassphrase } from "@/lib/generatePassphrase";
+import { computeStrength, passphraseEntropyBits, passwordEntropyBits } from "@/lib/strength";
 import {
   DEFAULT_PASSPHRASE_OPTIONS,
   DEFAULT_PASSWORD_OPTIONS,
@@ -62,6 +63,17 @@ export function usePasswordGenerator() {
     }
   }, [mode]);
 
+  // Entropy is a pure function of the settings (not the random draw
+  // itself), so it's safe to compute during prerender too — no hydration
+  // mismatch risk here, unlike `value` above.
+  const strength = useMemo(() => {
+    const bits =
+      mode === "passphrase"
+        ? passphraseEntropyBits(passphraseOptions)
+        : passwordEntropyBits(passwordOptions);
+    return computeStrength(bits);
+  }, [mode, passwordOptions, passphraseOptions]);
+
   return {
     mode,
     setMode,
@@ -71,6 +83,7 @@ export function usePasswordGenerator() {
     setPassphraseOptions,
     value,
     error,
+    strength,
     regenerate,
   };
 }

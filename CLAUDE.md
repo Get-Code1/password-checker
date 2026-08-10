@@ -125,6 +125,6 @@ committed).
 - [x] Phase 1 — Scaffold & shell
 - [x] Phase 2 — Generation engine
 - [x] Phase 3 — Passphrase mode
-- [ ] Phase 4 — Strength meter
+- [x] Phase 4 — Strength meter
 - [ ] Phase 5 — Preferences & history
 - [ ] Phase 6 — Polish

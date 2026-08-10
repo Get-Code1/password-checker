@@ -4,6 +4,7 @@ import ModeToggle from "@/components/ModeToggle";
 import PassphraseOptions from "@/components/PassphraseOptions";
 import PasswordDisplay from "@/components/PasswordDisplay";
 import PasswordOptions from "@/components/PasswordOptions";
+import StrengthMeter from "@/components/StrengthMeter";
 import { usePasswordGenerator } from "@/hooks/usePasswordGenerator";
 
 export default function Home() {
@@ -16,6 +17,7 @@ export default function Home() {
     setPassphraseOptions,
     value,
     error,
+    strength,
     regenerate,
   } = usePasswordGenerator();
 
@@ -38,9 +40,12 @@ export default function Home() {
           aria-label="Strength meter"
           className="rounded-2xl border border-border bg-panel p-4 sm:p-6 shadow-sm"
         >
-          <p className="text-sm text-foreground/70">
-            Strength meter will appear here.
-          </p>
+          <StrengthMeter
+            bits={strength.bits}
+            label={strength.label}
+            crackTime={strength.crackTime}
+            disabled={!!error}
+          />
         </section>
 
         <section
