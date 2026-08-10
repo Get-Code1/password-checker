@@ -61,6 +61,11 @@ export default function PasswordDisplay({ value, error, onRegenerate }: Password
           Regenerate
         </button>
       </div>
+      {!disabled && (
+        <p className="mt-3 text-center text-xs text-foreground/60 sm:text-left">
+          Tip: press Space anywhere outside a form field to regenerate.
+        </p>
+      )}
     </section>
   );
 }

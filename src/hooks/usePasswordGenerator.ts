@@ -119,6 +119,25 @@ export function usePasswordGenerator() {
 
   const clearHistory = useCallback(() => setHistory([]), [setHistory]);
 
+  // Space regenerates from anywhere on the page, except while focus is on
+  // a form control — there, Space already has its native job (toggling a
+  // checkbox, activating a button, adjusting a slider) and shouldn't also
+  // trigger a second, surprising regenerate.
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.code !== "Space" || error) return;
+      const target = document.activeElement;
+      const isFormControl =
+        target instanceof HTMLElement &&
+        ["INPUT", "TEXTAREA", "SELECT", "BUTTON"].includes(target.tagName);
+      if (isFormControl) return;
+      event.preventDefault();
+      regenerate();
+    }
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [regenerate, error]);
+
   return {
     mode,
     setMode,

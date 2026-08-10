@@ -39,8 +39,10 @@ export default function StrengthMeter({ bits, label, crackTime, disabled }: Stre
       </div>
       <div
         role="progressbar"
+        aria-label="Password strength"
         aria-valuenow={Math.round(bits)}
         aria-valuemin={0}
+        aria-valuemax={MAX_BITS_FOR_BAR}
         aria-valuetext={`${label}, ${Math.round(bits)} bits`}
         className="mt-2 h-2 w-full overflow-hidden rounded-full bg-background"
       >

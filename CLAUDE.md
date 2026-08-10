@@ -128,7 +128,9 @@ word array vendored in — it's a dev-time source, not a runtime dependency
 Each phase ends with: `npm run build` → serve `out/` statically → drive it
 headlessly with the pre-installed Playwright/Chromium → screenshot +
 assert key DOM state. Scripts for this are throwaway (scratchpad only, not
-committed).
+committed). The Phase 6 pass added an `axe-core` sweep (light/dark ×
+desktop/mobile, both modes, history populated) — 0 violations at time of
+writing; re-run it after UI changes since it's not part of `npm run lint`.
 
 ## Phase status
 
@@ -137,4 +139,4 @@ committed).
 - [x] Phase 3 — Passphrase mode
 - [x] Phase 4 — Strength meter
 - [x] Phase 5 — Preferences & history
-- [ ] Phase 6 — Polish
+- [x] Phase 6 — Polish (project complete)
