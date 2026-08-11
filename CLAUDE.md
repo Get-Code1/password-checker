@@ -38,7 +38,8 @@ src/
                   # PassphraseOptions, CheckPassword, StrengthMeter,
                   # HistoryPanel
   lib/            # crypto.ts, generatePassword.ts, generatePassphrase.ts,
-                  # strength.ts, wordlist.ts, storage.ts
+                  # strength.ts, wordlist.ts, storage.ts,
+                  # keyboardAdjacency.ts, commonPasswords.ts
   hooks/          # useLocalStorage.ts, usePasswordGenerator.ts
   types/          # shared TS types
 ```
@@ -91,19 +92,30 @@ type="password" with a Show/Hide toggle) and feeds the same shared
     by the pool: `periodicLength` catches a whole string built from one
     repeated unit (`"0000...0"`, `"abcabcabc"`) and scores it by the
     unit's length instead of the full length; `collapseRuns` catches
-    runs of 3+ identical or arithmetic-sequential characters (`"0000"`,
-    `"abcd"`, `"4321"`) mid-string and flattens each run to a fixed
-    2-character credit. Both exist because a naive charset-variety
-    estimate rates `"0000000000000000000000000000000000000000"` as
-    "Very strong" — it's long and numeric, but trivially guessable.
-  - This still can't see dictionary words, common breached passwords, or
-    keyboard-adjacency patterns (`"qwerty"` — not an arithmetic
-    sequence in code-point terms, so `collapseRuns` misses it; a real
-    fix needs a keyboard-layout table, deliberately out of scope here).
-    The UI always renders the result with a `caveat` prop on
-    `StrengthMeter` saying so — don't drop that caveat if you touch
-    `CheckPassword`/`page.tsx`, and update its wording if you extend
-    what the estimate catches.
+    runs of 3+ identical, arithmetic-sequential (`"0000"`, `"abcd"`,
+    `"4321"`), or keyboard-adjacent characters (`"qwerty"`,
+    `"1qaz2wsx"` — via `lib/keyboardAdjacency.ts`'s hardcoded QWERTY
+    row/column table, since these aren't sequential in code-point terms)
+    and flattens each run to a fixed 2-character credit. These exist
+    because a naive charset-variety estimate rates
+    `"0000000000000000000000000000000000000000"` as "Very strong" —
+    it's long and numeric, but trivially guessable.
+  - **Common passwords are checked separately, not folded into the bits
+    math.** `lib/commonPasswords.ts` is a small, hand-compiled,
+    high-confidence set of widely-known breached passwords (deliberately
+    not a large wordlist — pure digit/keyboard patterns are already
+    caught above, so this only needs the words/names pattern-detection
+    can't reach). `isCommonPassword` checks case-insensitively and with
+    trailing digits stripped (`"dragon99"` → `"dragon"`). A hit forces
+    `computeStrength(0)` in `page.tsx` regardless of what the charset
+    math says — a "clever" capitalization or trailing digit on a common
+    password shouldn't score as strong — and renders as a distinct
+    `warning` on `StrengthMeter`, separate from the general `caveat`.
+  - This still can't see dictionary words in general or the long tail of
+    breached passwords beyond the small blocklist. The UI always renders
+    the result with a `caveat` prop on `StrengthMeter` saying so — don't
+    drop that caveat if you touch `CheckPassword`/`page.tsx`, and update
+    its wording if you extend what the estimate catches.
 
 ## Gotchas found along the way
 

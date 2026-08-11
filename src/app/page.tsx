@@ -9,6 +9,7 @@ import PasswordDisplay from "@/components/PasswordDisplay";
 import PasswordOptions from "@/components/PasswordOptions";
 import StrengthMeter from "@/components/StrengthMeter";
 import { usePasswordGenerator } from "@/hooks/usePasswordGenerator";
+import { isCommonPassword } from "@/lib/commonPasswords";
 import { computeStrength, estimateEntropyFromString } from "@/lib/strength";
 import type { GeneratorMode } from "@/types";
 
@@ -37,10 +38,15 @@ export default function Home() {
   // relying on unmount, since this state lives in the parent and survives
   // CheckPassword remounting on its own.
   const [checkedValue, setCheckedValue] = useState("");
-  const checkedStrength = useMemo(
-    () => computeStrength(estimateEntropyFromString(checkedValue)),
-    [checkedValue]
-  );
+  const checkedIsCommon = useMemo(() => isCommonPassword(checkedValue), [checkedValue]);
+  const checkedStrength = useMemo(() => {
+    // A common-password hit overrides the math: charset variety and
+    // length don't matter if it's a password attackers already have on
+    // a list, so force the meter down instead of letting a "clever"
+    // capitalization or trailing digit score it as strong.
+    if (checkedIsCommon) return computeStrength(0);
+    return computeStrength(estimateEntropyFromString(checkedValue));
+  }, [checkedValue, checkedIsCommon]);
 
   const isCheckMode = mode === "check";
 
@@ -79,7 +85,12 @@ export default function Home() {
               crackTime={checkedStrength.crackTime}
               disabled={!checkedValue}
               disabledMessage="Type or paste a password above to see its strength."
-              caveat="Estimated from character variety, length, and simple repeated/sequential patterns — it doesn't check for dictionary words, common breached passwords, or keyboard-adjacency patterns like “qwerty”."
+              warning={
+                checkedIsCommon
+                  ? "This is one of the most commonly used passwords — attackers try lists like this first, no matter what the bits say."
+                  : undefined
+              }
+              caveat="Estimated from character variety, length, and simple repeated/sequential/keyboard-walk patterns — it doesn't check for dictionary words or the full range of commonly breached passwords."
             />
           ) : (
             <StrengthMeter

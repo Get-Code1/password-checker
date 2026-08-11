@@ -9,6 +9,8 @@ interface StrengthMeterProps {
   disabledMessage?: string;
   /** Extra caveat line shown under the crack-time estimate, e.g. to flag a rougher methodology. */
   caveat?: string;
+  /** Prominent alert shown above the caveat, e.g. an exact hit on the common-password list — independent of what the bits say. */
+  warning?: string;
 }
 
 const LABEL_COLOR: Record<StrengthLabel, string> = {
@@ -30,6 +32,7 @@ export default function StrengthMeter({
   disabled,
   disabledMessage = "Turn on at least one character type to see a strength estimate.",
   caveat,
+  warning,
 }: StrengthMeterProps) {
   if (disabled) {
     return (
@@ -66,6 +69,9 @@ export default function StrengthMeter({
         {GUESSES_PER_SECOND.toLocaleString()} guesses/sec, offline attack — a
         stated assumption, not a guarantee)
       </p>
+      {warning && (
+        <p className="mt-2 text-xs font-medium text-red-600 dark:text-red-400">{warning}</p>
+      )}
       {caveat && <p className="mt-1 text-xs text-foreground/60">{caveat}</p>}
     </div>
   );

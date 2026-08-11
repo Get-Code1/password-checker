@@ -1,4 +1,5 @@
 import { CHARSETS, getCharsetGroups } from "@/lib/generatePassword";
+import { isKeyboardAdjacent } from "@/lib/keyboardAdjacency";
 import { WORDS } from "@/lib/wordlist";
 import type { PassphraseOptions, PasswordOptions } from "@/types";
 
@@ -61,31 +62,49 @@ export function passphraseEntropyBits(options: PassphraseOptions): number {
 // just enough to avoid wildly underestimating a password that uses them.
 const OTHER_CHAR_POOL_ESTIMATE = 100;
 
+/** Longest run starting at `start` where each step is the same +1/0/-1 code-point delta ("0000", "abcd", "4321"). */
+function arithmeticRunLength(chars: string[], start: number): number {
+  if (start + 1 >= chars.length) return 1;
+  const step = chars[start + 1].codePointAt(0)! - chars[start].codePointAt(0)!;
+  if (step !== 0 && Math.abs(step) !== 1) return 1;
+  let length = 1;
+  while (
+    start + length < chars.length &&
+    chars[start + length].codePointAt(0)! - chars[start + length - 1].codePointAt(0)! === step
+  ) {
+    length++;
+  }
+  return length;
+}
+
+/** Longest run starting at `start` where each consecutive pair sits on physically adjacent keys ("qwerty", "asdfgh"). */
+function keyboardRunLength(chars: string[], start: number): number {
+  let length = 1;
+  while (
+    start + length < chars.length &&
+    isKeyboardAdjacent(chars[start + length - 1], chars[start + length])
+  ) {
+    length++;
+  }
+  return length;
+}
+
 /**
  * Discounts predictable runs before they get counted at full weight:
- * repeated characters ("0000") and arithmetic sequences with a constant
- * +1/-1 step ("abcd", "4321"). A run of 3+ collapses to a flat credit of
- * 2 "characters" worth of entropy — enough to reflect "pick the pattern
- * and a start point," since the rest of the run follows for free. Doesn't
- * know about keyboard layout ("qwerty") or anything beyond arithmetic
- * runs — that needs a lookup table this project deliberately skips.
+ * repeated characters ("0000"), arithmetic sequences ("abcd", "4321"),
+ * and keyboard walks ("qwerty", "1qaz2wsx" — not sequential in
+ * code-point terms, only physically adjacent, so `arithmeticRunLength`
+ * alone misses these). A run of 3+ (by either rule) collapses to a flat
+ * credit of 2 "characters" worth of entropy — enough to reflect "pick
+ * the pattern and a start point," since the rest of the run follows for
+ * free.
  */
 function collapseRuns(chars: string[]): number {
   const RUN_CREDIT = 2;
   let effective = 0;
   let i = 0;
   while (i < chars.length) {
-    const step =
-      i + 1 < chars.length ? chars[i + 1].codePointAt(0)! - chars[i].codePointAt(0)! : 0;
-    let runLength = 1;
-    if (step === 0 || Math.abs(step) === 1) {
-      while (
-        i + runLength < chars.length &&
-        chars[i + runLength].codePointAt(0)! - chars[i + runLength - 1].codePointAt(0)! === step
-      ) {
-        runLength++;
-      }
-    }
+    const runLength = Math.max(arithmeticRunLength(chars, i), keyboardRunLength(chars, i));
     effective += runLength >= 3 ? RUN_CREDIT : runLength;
     i += runLength;
   }
@@ -119,10 +138,12 @@ function effectiveLength(value: string, chars: string[]): number {
  * which character classes the string uses (same union-of-pools method as
  * `passwordEntropyBits`, inferred from the string itself since there are
  * no generator settings to read); length is discounted for the
- * predictable patterns `effectiveLength` catches. Still a rough estimate
- * — it says nothing about dictionary words, common breached passwords, or
- * keyboard-adjacency patterns, so the UI must caveat it rather than
- * present it as a full audit.
+ * predictable patterns `effectiveLength` catches (repeats, arithmetic
+ * runs, keyboard walks, whole-string repetition). Still a rough estimate
+ * — it can't tell "correct horse battery staple" from four random words,
+ * and doesn't know a string is a specific commonly-breached password
+ * (see `lib/commonPasswords.ts` for that, checked separately in the UI),
+ * so the UI must caveat it rather than present it as a full audit.
  */
 export function estimateEntropyFromString(value: string): number {
   if (!value) return 0;
