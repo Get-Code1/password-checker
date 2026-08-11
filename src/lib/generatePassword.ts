@@ -7,6 +7,14 @@ const NUMBERS = "0123456789";
 const SYMBOLS = "!@#$%^&*()-_=+[]{};:,.<>?/~";
 const AMBIGUOUS = new Set(["0", "O", "1", "l", "I"]);
 
+/** Shared with lib/strength.ts so it can recognize which classes a checked password uses. */
+export const CHARSETS = {
+  lowercase: LOWERCASE,
+  uppercase: UPPERCASE,
+  numbers: NUMBERS,
+  symbols: SYMBOLS,
+} as const;
+
 export class PasswordGenerationError extends Error {}
 
 function stripAmbiguous(chars: string, excludeAmbiguous: boolean): string[] {

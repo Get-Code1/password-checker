@@ -1,4 +1,4 @@
-import { getCharsetGroups } from "@/lib/generatePassword";
+import { CHARSETS, getCharsetGroups } from "@/lib/generatePassword";
 import { WORDS } from "@/lib/wordlist";
 import type { PassphraseOptions, PasswordOptions } from "@/types";
 
@@ -54,6 +54,45 @@ export function passphraseEntropyBits(options: PassphraseOptions): number {
   let bits = options.wordCount * Math.log2(WORDS.length);
   if (options.trailingNumber) bits += Math.log2(100);
   return bits;
+}
+
+// Rough pool size to attribute to any character outside the four known
+// classes (spaces, accented letters, emoji, other Unicode). Not precise —
+// just enough to avoid wildly underestimating a password that uses them.
+const OTHER_CHAR_POOL_ESTIMATE = 100;
+
+/**
+ * Entropy estimate for a user-supplied password, based purely on which
+ * character classes it uses and its length — the same union-of-pools
+ * method as `passwordEntropyBits`, but inferred from the string itself
+ * since there are no generator settings to read. This is deliberately a
+ * rough estimate: it says nothing about dictionary words, common
+ * passwords, or predictable patterns (keyboard walks, years, "password1"),
+ * so the UI must caveat it rather than present it as a full audit.
+ */
+export function estimateEntropyFromString(value: string): number {
+  if (!value) return 0;
+
+  const chars = Array.from(value);
+  let poolSize = 0;
+  if (chars.some((c) => CHARSETS.lowercase.includes(c))) poolSize += CHARSETS.lowercase.length;
+  if (chars.some((c) => CHARSETS.uppercase.includes(c))) poolSize += CHARSETS.uppercase.length;
+  if (chars.some((c) => CHARSETS.numbers.includes(c))) poolSize += CHARSETS.numbers.length;
+  if (chars.some((c) => CHARSETS.symbols.includes(c))) poolSize += CHARSETS.symbols.length;
+  if (
+    chars.some(
+      (c) =>
+        !CHARSETS.lowercase.includes(c) &&
+        !CHARSETS.uppercase.includes(c) &&
+        !CHARSETS.numbers.includes(c) &&
+        !CHARSETS.symbols.includes(c)
+    )
+  ) {
+    poolSize += OTHER_CHAR_POOL_ESTIMATE;
+  }
+
+  if (poolSize === 0) return 0;
+  return chars.length * Math.log2(poolSize);
 }
 
 function pluralize(value: number, unit: string): string {

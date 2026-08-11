@@ -6,6 +6,9 @@ interface StrengthMeterProps {
   label: StrengthLabel;
   crackTime: string;
   disabled: boolean;
+  disabledMessage?: string;
+  /** Extra caveat line shown under the crack-time estimate, e.g. to flag a rougher methodology. */
+  caveat?: string;
 }
 
 const LABEL_COLOR: Record<StrengthLabel, string> = {
@@ -20,11 +23,18 @@ const LABEL_COLOR: Record<StrengthLabel, string> = {
 // full-charset 16-character password (~100 bits) sits near the top.
 const MAX_BITS_FOR_BAR = 120;
 
-export default function StrengthMeter({ bits, label, crackTime, disabled }: StrengthMeterProps) {
+export default function StrengthMeter({
+  bits,
+  label,
+  crackTime,
+  disabled,
+  disabledMessage = "Turn on at least one character type to see a strength estimate.",
+  caveat,
+}: StrengthMeterProps) {
   if (disabled) {
     return (
       <p aria-live="polite" className="text-sm text-foreground/70">
-        Turn on at least one character type to see a strength estimate.
+        {disabledMessage}
       </p>
     );
   }
@@ -56,6 +66,7 @@ export default function StrengthMeter({ bits, label, crackTime, disabled }: Stre
         {GUESSES_PER_SECOND.toLocaleString()} guesses/sec, offline attack — a
         stated assumption, not a guarantee)
       </p>
+      {caveat && <p className="mt-1 text-xs text-foreground/60">{caveat}</p>}
     </div>
   );
 }

@@ -28,8 +28,10 @@ export const DEFAULT_SETTINGS: StoredSettings = {
 export function parseStoredSettings(raw: unknown): StoredSettings {
   if (typeof raw !== "object" || raw === null) return DEFAULT_SETTINGS;
   const r = raw as Partial<StoredSettings>;
+  const mode: GeneratorMode =
+    r.mode === "passphrase" || r.mode === "check" ? r.mode : "password";
   return {
-    mode: r.mode === "passphrase" ? "passphrase" : "password",
+    mode,
     passwordOptions: { ...DEFAULT_PASSWORD_OPTIONS, ...r.passwordOptions },
     passphraseOptions: { ...DEFAULT_PASSPHRASE_OPTIONS, ...r.passphraseOptions },
   };

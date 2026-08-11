@@ -20,6 +20,14 @@ No backend, no network calls at runtime, no analytics.
   route handlers, cookies, middleware/proxy).
 - **Read `localStorage`/`window` only inside `useEffect`** (or other
   client-only lifecycles) since pages are prerendered at build time.
+- **Never persist a checked password.** The value typed into Check mode
+  (`CheckPassword`) is very likely a real, already-in-use credential —
+  unlike a freshly generated one, it must never reach `localStorage`,
+  history, or any other persisted state. It lives in plain `useState` in
+  `page.tsx` and is explicitly cleared the moment mode changes away from
+  `"check"` (see `handleModeChange`) — don't lift it into
+  `usePasswordGenerator`/`useLocalStorage` or let it survive a mode
+  switch.
 
 ## Directory map
 
@@ -27,12 +35,18 @@ No backend, no network calls at runtime, no analytics.
 src/
   app/            # layout.tsx, page.tsx (single page), globals.css
   components/     # PasswordDisplay, ModeToggle, PasswordOptions,
-                  # PassphraseOptions, StrengthMeter, HistoryPanel
+                  # PassphraseOptions, CheckPassword, StrengthMeter,
+                  # HistoryPanel
   lib/            # crypto.ts, generatePassword.ts, generatePassphrase.ts,
                   # strength.ts, wordlist.ts, storage.ts
   hooks/          # useLocalStorage.ts, usePasswordGenerator.ts
   types/          # shared TS types
 ```
+
+Three modes, one `GeneratorMode`: `"password"`, `"passphrase"`, `"check"`.
+Check mode swaps `PasswordDisplay` for `CheckPassword` (a text input,
+type="password" with a Show/Hide toggle) and feeds the same shared
+`StrengthMeter` from a different entropy source — see below.
 
 ## Conventions
 
@@ -67,6 +81,15 @@ src/
   update the UI copy if the constant changes).
 - The meter always recomputes from the current settings/output on every
   regenerate — never shows a cached/example number.
+- **Check-mode entropy is different in kind, not just source.** There are
+  no generator settings to read for a user-typed password, so
+  `estimateEntropyFromString` (in `lib/strength.ts`) infers the pool from
+  which character classes the *string itself* uses (reusing
+  `CHARSETS` exported from `generatePassword.ts`), same union-of-pools
+  math as the settings-driven version. This is charset-variety-only — it
+  has no idea "password" or "qwerty123" are trivially guessed — so the UI
+  always renders it with a `caveat` prop on `StrengthMeter` saying so.
+  Don't drop that caveat if you touch `CheckPassword`/`page.tsx`.
 
 ## Gotchas found along the way
 
@@ -140,3 +163,6 @@ writing; re-run it after UI changes since it's not part of `npm run lint`.
 - [x] Phase 4 — Strength meter
 - [x] Phase 5 — Preferences & history
 - [x] Phase 6 — Polish (project complete)
+- [x] Post-launch — "Check my password" mode (paste an existing password,
+      get the same strength readout via a string-based entropy estimate;
+      never persisted anywhere)

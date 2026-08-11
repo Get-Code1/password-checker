@@ -64,7 +64,7 @@ export function usePasswordGenerator() {
   // `regenerate()` call (which spreads the options into a fresh object
   // purely to force a new random draw).
   const { value, error } = useMemo(() => {
-    if (!mounted) return { value: "", error: null as string | null };
+    if (!mounted || mode === "check") return { value: "", error: null as string | null };
 
     if (mode === "passphrase") {
       return { value: generatePassphrase(passphraseOptions), error: null as string | null };
@@ -84,18 +84,24 @@ export function usePasswordGenerator() {
   }, [mode, passwordOptions, passphraseOptions, mounted]);
 
   const regenerate = useCallback(() => {
-    setSettings((prev) => ({
-      ...prev,
-      ...(prev.mode === "passphrase"
-        ? { passphraseOptions: { ...prev.passphraseOptions } }
-        : { passwordOptions: { ...prev.passwordOptions } }),
-    }));
+    setSettings((prev) => {
+      if (prev.mode === "check") return prev;
+      return {
+        ...prev,
+        ...(prev.mode === "passphrase"
+          ? { passphraseOptions: { ...prev.passphraseOptions } }
+          : { passwordOptions: { ...prev.passwordOptions } }),
+      };
+    });
   }, [setSettings]);
 
   // Entropy is a pure function of the settings (not the random draw
   // itself), so it's safe to compute during prerender too — no hydration
-  // mismatch risk here, unlike `value` above.
+  // mismatch risk here, unlike `value` above. Not meaningful in "check"
+  // mode (there are no generator settings to read) — the page computes a
+  // separate string-based estimate for that mode instead.
   const strength = useMemo(() => {
+    if (mode === "check") return computeStrength(0);
     const bits =
       mode === "passphrase"
         ? passphraseEntropyBits(passphraseOptions)
@@ -125,7 +131,7 @@ export function usePasswordGenerator() {
   // trigger a second, surprising regenerate.
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.code !== "Space" || error) return;
+      if (event.code !== "Space" || error || mode === "check") return;
       const target = document.activeElement;
       const isFormControl =
         target instanceof HTMLElement &&
@@ -136,7 +142,7 @@ export function usePasswordGenerator() {
     }
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [regenerate, error]);
+  }, [regenerate, error, mode]);
 
   return {
     mode,

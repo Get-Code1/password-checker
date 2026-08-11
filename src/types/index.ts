@@ -1,4 +1,4 @@
-export type GeneratorMode = "password" | "passphrase";
+export type GeneratorMode = "password" | "passphrase" | "check";
 
 export interface PasswordOptions {
   length: number;
