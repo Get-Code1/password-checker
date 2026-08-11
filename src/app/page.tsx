@@ -79,7 +79,7 @@ export default function Home() {
               crackTime={checkedStrength.crackTime}
               disabled={!checkedValue}
               disabledMessage="Type or paste a password above to see its strength."
-              caveat="Estimated from character variety and length only — it doesn't check for dictionary words, common passwords, or predictable patterns."
+              caveat="Estimated from character variety, length, and simple repeated/sequential patterns — it doesn't check for dictionary words, common breached passwords, or keyboard-adjacency patterns like “qwerty”."
             />
           ) : (
             <StrengthMeter

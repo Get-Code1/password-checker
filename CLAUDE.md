@@ -86,10 +86,24 @@ type="password" with a Show/Hide toggle) and feeds the same shared
   `estimateEntropyFromString` (in `lib/strength.ts`) infers the pool from
   which character classes the *string itself* uses (reusing
   `CHARSETS` exported from `generatePassword.ts`), same union-of-pools
-  math as the settings-driven version. This is charset-variety-only — it
-  has no idea "password" or "qwerty123" are trivially guessed — so the UI
-  always renders it with a `caveat` prop on `StrengthMeter` saying so.
-  Don't drop that caveat if you touch `CheckPassword`/`page.tsx`.
+  math as the settings-driven version.
+  - **Length is discounted for predictable patterns** before multiplying
+    by the pool: `periodicLength` catches a whole string built from one
+    repeated unit (`"0000...0"`, `"abcabcabc"`) and scores it by the
+    unit's length instead of the full length; `collapseRuns` catches
+    runs of 3+ identical or arithmetic-sequential characters (`"0000"`,
+    `"abcd"`, `"4321"`) mid-string and flattens each run to a fixed
+    2-character credit. Both exist because a naive charset-variety
+    estimate rates `"0000000000000000000000000000000000000000"` as
+    "Very strong" — it's long and numeric, but trivially guessable.
+  - This still can't see dictionary words, common breached passwords, or
+    keyboard-adjacency patterns (`"qwerty"` — not an arithmetic
+    sequence in code-point terms, so `collapseRuns` misses it; a real
+    fix needs a keyboard-layout table, deliberately out of scope here).
+    The UI always renders the result with a `caveat` prop on
+    `StrengthMeter` saying so — don't drop that caveat if you touch
+    `CheckPassword`/`page.tsx`, and update its wording if you extend
+    what the estimate catches.
 
 ## Gotchas found along the way
 

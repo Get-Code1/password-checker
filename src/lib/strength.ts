@@ -62,13 +62,67 @@ export function passphraseEntropyBits(options: PassphraseOptions): number {
 const OTHER_CHAR_POOL_ESTIMATE = 100;
 
 /**
- * Entropy estimate for a user-supplied password, based purely on which
- * character classes it uses and its length — the same union-of-pools
- * method as `passwordEntropyBits`, but inferred from the string itself
- * since there are no generator settings to read. This is deliberately a
- * rough estimate: it says nothing about dictionary words, common
- * passwords, or predictable patterns (keyboard walks, years, "password1"),
- * so the UI must caveat it rather than present it as a full audit.
+ * Discounts predictable runs before they get counted at full weight:
+ * repeated characters ("0000") and arithmetic sequences with a constant
+ * +1/-1 step ("abcd", "4321"). A run of 3+ collapses to a flat credit of
+ * 2 "characters" worth of entropy — enough to reflect "pick the pattern
+ * and a start point," since the rest of the run follows for free. Doesn't
+ * know about keyboard layout ("qwerty") or anything beyond arithmetic
+ * runs — that needs a lookup table this project deliberately skips.
+ */
+function collapseRuns(chars: string[]): number {
+  const RUN_CREDIT = 2;
+  let effective = 0;
+  let i = 0;
+  while (i < chars.length) {
+    const step =
+      i + 1 < chars.length ? chars[i + 1].codePointAt(0)! - chars[i].codePointAt(0)! : 0;
+    let runLength = 1;
+    if (step === 0 || Math.abs(step) === 1) {
+      while (
+        i + runLength < chars.length &&
+        chars[i + runLength].codePointAt(0)! - chars[i + runLength - 1].codePointAt(0)! === step
+      ) {
+        runLength++;
+      }
+    }
+    effective += runLength >= 3 ? RUN_CREDIT : runLength;
+    i += runLength;
+  }
+  return effective;
+}
+
+/**
+ * If the whole string is one short unit repeated (`"abcabcabc"`,
+ * `"0000...0"`), knowing the unit makes the rest free — score by the
+ * unit's length plus a small credit for the repeat count, instead of the
+ * full length. Returns null when the string isn't purely periodic.
+ */
+function periodicLength(value: string, chars: string[]): number | null {
+  for (let period = 1; period <= Math.floor(chars.length / 2); period++) {
+    if (chars.length % period !== 0) continue;
+    const unit = chars.slice(0, period).join("");
+    if (unit.repeat(chars.length / period) === value) {
+      return period + Math.log2(chars.length / period);
+    }
+  }
+  return null;
+}
+
+/** Effective character count after discounting the predictable-pattern cases above. */
+function effectiveLength(value: string, chars: string[]): number {
+  return periodicLength(value, chars) ?? collapseRuns(chars);
+}
+
+/**
+ * Entropy estimate for a user-supplied password. Pool size comes from
+ * which character classes the string uses (same union-of-pools method as
+ * `passwordEntropyBits`, inferred from the string itself since there are
+ * no generator settings to read); length is discounted for the
+ * predictable patterns `effectiveLength` catches. Still a rough estimate
+ * — it says nothing about dictionary words, common breached passwords, or
+ * keyboard-adjacency patterns, so the UI must caveat it rather than
+ * present it as a full audit.
  */
 export function estimateEntropyFromString(value: string): number {
   if (!value) return 0;
@@ -92,7 +146,7 @@ export function estimateEntropyFromString(value: string): number {
   }
 
   if (poolSize === 0) return 0;
-  return chars.length * Math.log2(poolSize);
+  return effectiveLength(value, chars) * Math.log2(poolSize);
 }
 
 function pluralize(value: number, unit: string): string {
