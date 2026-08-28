@@ -13,7 +13,9 @@ No backend, no network calls at runtime, no analytics.
   generation path.
 - **Nothing leaves the browser.** No `fetch` calls at runtime, no analytics,
   no telemetry. Generated passwords/passphrases and history never cross the
-  network.
+  network. A user-initiated local file download (history export, via
+  `Blob` + `URL.createObjectURL`) is not a network call and doesn't
+  violate this — it's a save-to-disk the user asked for, same as Copy.
 - **`output: 'export'` must keep working.** Run `npm run build` before
   calling a phase done — it must produce a static `out/` directory. Avoid
   any App Router feature that requires a server (Server Actions, dynamic
@@ -145,6 +147,11 @@ Versioned keys, bump the `vN` suffix on breaking shape changes:
   capped at 10 entries (FIFO), only written while history is enabled.
   `id` is `crypto.randomUUID()` (used for React keys, not as security
   randomness).
+- `historyToCsv` (also in `lib/storage.ts`) turns the current history into
+  an RFC-4180-escaped CSV string for the "Export history" download in
+  `HistoryPanel` — escaping matters since generated symbols can include
+  `,`/`"`. The download itself is a local `Blob` + `URL.createObjectURL`,
+  never a network request.
 
 All three are read via the generic `hooks/useLocalStorage.ts`, which
 follows the same `mounted`-style pattern as password generation: state
@@ -192,3 +199,8 @@ writing; re-run it after UI changes since it's not part of `npm run lint`.
 - [x] Post-launch — "Check my password" mode (paste an existing password,
       get the same strength readout via a string-based entropy estimate;
       never persisted anywhere)
+- [x] Post-launch — keyboard-walk detection + common-password blocklist
+      in the check-mode estimate (`lib/keyboardAdjacency.ts`,
+      `lib/commonPasswords.ts`)
+- [x] Post-launch — "Export history" as a CSV download from
+      `HistoryPanel` (`historyToCsv` in `lib/storage.ts`)

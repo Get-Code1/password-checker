@@ -1,6 +1,6 @@
 "use client";
 
-import type { HistoryEntry } from "@/lib/storage";
+import { historyToCsv, type HistoryEntry } from "@/lib/storage";
 
 interface HistoryPanelProps {
   enabled: boolean;
@@ -17,6 +17,19 @@ function formatTime(timestamp: number): string {
 }
 
 export default function HistoryPanel({ enabled, onToggle, history, onClear }: HistoryPanelProps) {
+  const handleExport = () => {
+    const csv = historyToCsv(history);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `password-history-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="flex flex-col gap-4">
       <label className="flex items-start gap-2 text-sm">
@@ -55,13 +68,27 @@ export default function HistoryPanel({ enabled, onToggle, history, onClear }: Hi
                 </li>
               ))}
             </ul>
-            <button
-              type="button"
-              onClick={onClear}
-              className="mt-3 rounded-lg border border-border px-3 py-2 text-sm font-medium transition-colors hover:bg-background"
-            >
-              Clear history
-            </button>
+            <div className="mt-3 flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={handleExport}
+                className="rounded-lg border border-border px-3 py-2 text-sm font-medium transition-colors hover:bg-background"
+              >
+                Export history
+              </button>
+              <button
+                type="button"
+                onClick={onClear}
+                className="rounded-lg border border-border px-3 py-2 text-sm font-medium transition-colors hover:bg-background"
+              >
+                Clear history
+              </button>
+            </div>
+            <p className="mt-2 text-xs text-foreground/60">
+              The exported file contains these passwords in plain text — it
+              leaves your browser as a download, so store or delete it
+              carefully.
+            </p>
           </div>
         ))}
     </div>

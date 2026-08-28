@@ -63,3 +63,20 @@ export function parseHistory(raw: unknown): HistoryEntry[] {
   if (!Array.isArray(raw)) return [];
   return raw.filter(isHistoryEntry).slice(0, HISTORY_LIMIT);
 }
+
+function escapeCsvField(field: string): string {
+  return /[",\n]/.test(field) ? `"${field.replace(/"/g, '""')}"` : field;
+}
+
+/** CSV export of history entries — RFC 4180 field escaping, since generated values can contain commas/quotes. */
+export function historyToCsv(entries: HistoryEntry[]): string {
+  const header = "value,created_at,entropy_bits";
+  const rows = entries.map((entry) =>
+    [
+      escapeCsvField(entry.value),
+      new Date(entry.createdAt).toISOString(),
+      entry.entropyBits.toFixed(1),
+    ].join(",")
+  );
+  return [header, ...rows].join("\n");
+}
